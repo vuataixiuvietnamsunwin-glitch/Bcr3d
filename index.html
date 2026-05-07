@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Baccarat Analyzer Pro</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 20px;
+}
+h2 { color: #38bdf8; }
+
+.container {
+    max-width: 600px;
+    margin: auto;
+}
+
+button {
+    padding: 10px;
+    margin: 5px;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+.btnP { background: #22c55e; }
+.btnB { background: #ef4444; }
+.btnT { background: #eab308; }
+
+input, textarea {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 6px;
+    border: none;
+}
+
+.main-btn {
+    width: 100%;
+    background: #38bdf8;
+    margin-top: 10px;
+}
+
+.result {
+    background: #1e293b;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 6px;
+}
+.stat {
+    margin-top: 10px;
+    padding: 10px;
+    background: #020617;
+    border-radius: 6px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🎲 Baccarat Analyzer Pro</h2>
+
+<h3>➤ Nhập dữ liệu bảng</h3>
+
+<div>
+    <button class="btnP" onclick="addData('P')">Player</button>
+    <button class="btnB" onclick="addData('B')">Banker</button>
+    <button class="btnT" onclick="addData('T')">Tie</button>
+</div>
+
+<input id="dataInput" placeholder="Dữ liệu sẽ hiện ở đây...">
+
+<button class="main-btn" onclick="saveData()">Lưu bảng</button>
+<button onclick="clearInput()">Xóa nhập</button>
+
+<h3>➤ Nhập pattern tìm kiếm</h3>
+
+<div>
+    <button class="btnP" onclick="addPattern('P')">P</button>
+    <button class="btnB" onclick="addPattern('B')">B</button>
+    <button class="btnT" onclick="addPattern('T')">T</button>
+</div>
+
+<input id="patternInput" placeholder="Pattern...">
+
+<button class="main-btn" onclick="search()">Tìm kiếm</button>
+
+<div id="stats" class="stat"></div>
+<div id="output"></div>
+
+</div>
+
+<script>
+function getData() {
+    return JSON.parse(localStorage.getItem("baccaratData") || "[]");
+}
+
+function saveData() {
+    let input = document.getElementById("dataInput").value.trim();
+    if (!input) return alert("Nhập dữ liệu!");
+
+    let arr = input.split(",").map(x => x.trim());
+    let data = getData();
+    data.push(arr);
+
+    localStorage.setItem("baccaratData", JSON.stringify(data));
+    alert("Đã lưu!");
+}
+
+function addData(val) {
+    let input = document.getElementById("dataInput");
+    input.value += (input.value ? "," : "") + val;
+}
+
+function addPattern(val) {
+    let input = document.getElementById("patternInput");
+    input.value += (input.value ? "," : "") + val;
+}
+
+function clearInput() {
+    document.getElementById("dataInput").value = "";
+}
+
+function search() {
+    let pattern = document.getElementById("patternInput").value.split(",");
+    let data = getData();
+
+    let count = {P:0, B:0, T:0};
+    let total = 0;
+
+    let output = document.getElementById("output");
+    let statsDiv = document.getElementById("stats");
+
+    output.innerHTML = "";
+
+    data.forEach((table, idx) => {
+        for (let i = 0; i <= table.length - pattern.length; i++) {
+            let match = true;
+
+            for (let j = 0; j < pattern.length; j++) {
+                if (table[i+j] !== pattern[j]) {
+                    match = false;
+                    break;
+                }
+            }
+
+            if (match) {
+                let next = table[i + pattern.length];
+                if (next) {
+                    count[next]++;
+                    total++;
+                }
+
+                let div = document.createElement("div");
+                div.className = "result";
+                div.innerHTML = `Bảng ${idx+1} | Sau pattern ➜ ${next || "None"}`;
+                output.appendChild(div);
+            }
+        }
+    });
+
+    if (total === 0) {
+        statsDiv.innerHTML = "Không đủ dữ liệu!";
+        return;
+    }
+
+    let pRate = ((count.P/total)*100).toFixed(1);
+    let bRate = ((count.B/total)*100).toFixed(1);
+    let tRate = ((count.T/total)*100).toFixed(1);
+
+    let suggestion = "Không rõ";
+    if (count.P > count.B && count.P > count.T) suggestion = "Player (P)";
+    else if (count.B > count.P && count.B > count.T) suggestion = "Banker (B)";
+    else if (count.T > count.P && count.T > count.B) suggestion = "Tie (T)";
+
+    statsDiv.innerHTML = `
+        📊 Tổng mẫu: ${total}<br>
+        Player: ${pRate}%<br>
+        Banker: ${bRate}%<br>
+        Tie: ${tRate}%<br><br>
+        🎯 Gợi ý: <b>${suggestion}</b>
+    `;
+}
+</script>
+
+</body>
+</html>
